@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.db*
+*.sqlite*
+*.log
+.work/
+coverage/
+.vercel/
