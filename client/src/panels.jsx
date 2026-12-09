@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X, GitMerge } from "lucide-react";
-import { api } from "./api";
+import { api } from "./main";
 export function Dialog({ title, close, children }) {
   const ref = useRef(null);
   useEffect(() => {

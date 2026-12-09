@@ -9,7 +9,6 @@ import { agent } from "./services/agent.js";
 export function createApp(db, ai = agent) {
   const app = express();
   app.disable("x-powered-by");
-  if (process.env.VERCEL) app.set("trust proxy", 1);
   app.use(
     helmet({
       contentSecurityPolicy: {

@@ -1,6 +1,10 @@
-import "dotenv/config";
-import { openStore } from "./store.js";
+import "../load-env.js";
+import { openStore, closeStore } from "./store.js";
 import { seed } from "./seed.js";
+
 const db = openStore();
-seed(db);
-db.close();
+try {
+  await seed(db);
+} finally {
+  await closeStore();
+}

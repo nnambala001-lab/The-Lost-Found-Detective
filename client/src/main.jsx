@@ -22,8 +22,29 @@ import {
   Camera,
 } from "lucide-react";
 import { Dialog, Report, Matches } from "./panels";
-import { api } from "./api";
 import "./style.css";
+export async function api(path, body) {
+  const res = await fetch(
+    "/api/" + path,
+    body === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: {
+            "X-Case-Action": "desk",
+            ...(body instanceof FormData
+              ? {}
+              : { "Content-Type": "application/json" }),
+          },
+          body: body instanceof FormData ? body : JSON.stringify(body),
+        },
+  );
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw Error(e.error || `Request failed (${res.status})`);
+  }
+  return res.headers.get("content-type")?.includes("json") ? res.json() : null;
+}
 const stamp = (id) => "TW–" + String(id).padStart(4, "0");
 const date = (t) =>
   new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });

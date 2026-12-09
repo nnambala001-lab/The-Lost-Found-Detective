@@ -1,9 +1,9 @@
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import request from "supertest";
-import { openStore } from "../server/db/store.js";
+import { createTestStore } from "./test-db.js";
 import { createApp } from "../server/app.js";
 import { seed } from "../server/db/seed.js";
-let db, app, lost, found, outsider, ai;
+let db, app, lost, found, outsider, ai, closeStore;
 const payload = {
   type: "FOUND",
   title: "Blue bag",
@@ -20,8 +20,10 @@ const post = (a, path, body = {}) =>
     .post("/api/" + path)
     .set("X-Case-Action", "desk")
     .send(body);
-beforeEach(() => {
-  db = openStore(":memory:");
+beforeEach(async () => {
+  const store = await createTestStore();
+  db = store.db;
+  closeStore = store.close;
   ai = {
     analyze: vi.fn().mockResolvedValue({ colors: ["blue"] }),
     compare: vi
@@ -41,14 +43,14 @@ beforeEach(() => {
   app = createApp(db, ai);
   [lost, found, outsider] = [1, 2, 3].map(() => request.agent(app));
 });
-afterEach(() => db.close());
-it("serves health and seeds ten demo records idempotently", async () => {
-  seed(db);
-  seed(db);
+afterEach(async () => closeStore());
+it("serves health and seeds six records idempotently", async () => {
+  await seed(db);
+  await seed(db);
   expect((await request(app).get("/api/health")).body).toEqual({
     status: "ok",
   });
-  expect((await lost.get("/api/items")).body).toHaveLength(10);
+  expect((await lost.get("/api/items")).body).toHaveLength(6);
 });
 it("rejects cross-origin simple mutations, extra fields and invalid email", async () => {
   expect((await lost.post("/api/items").send(payload)).status).toBe(403);
