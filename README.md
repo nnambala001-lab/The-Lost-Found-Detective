@@ -1,19 +1,19 @@
 # Tracework · The Lost & Found Detective
 
-A single-origin lost-property case desk. React/Vite/Tailwind, Express, Node 24's built-in SQLite driver and Google's `@google/genai` SDK. No external database provisioning. The ten compressed sample photographs are synthetic.
+A single-origin lost-property case desk. React/Vite/Tailwind, Express, Node 24's built-in SQLite driver and Google's `@google/genai` SDK. No external database provisioning. The six compressed sample photographs are synthetic.
 
 ## Run and evaluate
 
-Use Node 24. `npm ci`, then `npm test`. Copy `.env.example` to `.env`, insert a Gemini API key for live reports, and run `npm run dev`. The default development port is 3000 without an explicit PORT. For production: `npm run build`, then `npm start` (default 8080). `GET /api/health` returns `{"status":"ok"}`. The server seeds ten fictional records on first start; `npm run seed` is idempotent and adds any missing sample. On Vercel, `vercel.json` builds the UI to `dist/` and `api/[...all].js` serves the API, storing SQLite at `/tmp/tracework.db` (override with `DB_PATH`). Set `GEMINI_API_KEY` in the Vercel project environment.
+Use Node 24. `npm ci`, then `npm test`. Copy `.env.example` to `.env`, insert a Gemini API key for live reports, and run `npm run dev`. The default development port is 3000 without an explicit PORT. For production: `npm run build`, then `npm start` (default 8080). `GET /api/health` returns `{"status":"ok"}`. The server seeds six fictional records on first start; `npm run seed` is idempotent.
 
 **No-key walkthrough:** Open Matches → Load sample → Review match → Begin verification. Answer **AJ** and **blue star sticker**, review the fictional finder's contact, and mark the case recovered. Try incorrect answers in a separate browser profile to see rejection. This deterministic fixture is isolated per browser and never authorizes access to a live report. The board seeds and private sample are excluded from real matching. A missing or failing live model returns an error rather than a fabricated match.
 
-**Live walkthrough:** In two different browser profiles, report a lost and a found item with similar titles, photos, times and locations. Use different private details than those in the sample. On creation, Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) extracts attributes and evaluates opposite-type open reports. The arithmetic mean of visual, text, time and location signals must reach 65. Gemini generates 2–3 questions about the found item. Only the lost reporter's browser may answer. Reporter contacts and raw uploaded evidence are not in the public feed. Private case history and notifications persist in SQLite.
+**Live walkthrough:** In two different browser profiles, report a lost and a found item with similar titles, photos, times and locations. Use different private details than those in the sample. On creation, Gemini 2.5 Flash extracts attributes and evaluates opposite-type open reports. The arithmetic mean of visual, text, time and location signals must reach 65. Gemini generates 2–3 questions about the found item. Only the lost reporter's browser may answer. Reporter contacts and raw uploaded evidence are not in the public feed. Private case history and notifications persist in SQLite.
 
 ## Layout and schema
 
 - `client/src/` — dashboard, report dialog, evidence board, verification and handoff views.
-- `client/public/evidence/` — ten small sample assets.
+- `client/public/evidence/` — six small sample assets.
 - `server/app.js`, `server/routes/` — request validation, capability checks and REST endpoints.
 - `server/services/agent.js` — structured multimodal extraction, four-signal matching and ownership assessment.
 - `server/db/` — schema, transactions and seed fixtures. `items` holds reporter, evidence cache and status; `matches` joins one lost and one found item; `events` records transitions; `notices` scopes messages to a reporter; `demo_sessions` prevents duplicate sample imports.

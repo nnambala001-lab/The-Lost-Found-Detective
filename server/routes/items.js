@@ -2,20 +2,25 @@ import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { atomic, insertItem, transition, notify } from "../db/store.js";
-const field = (n) => z.string().trim().min(2).max(n);
+const field = (label, max) =>
+  z
+    .string({ error: `${label} is required.` })
+    .trim()
+    .min(2, `${label} must be at least 2 characters.`)
+    .max(max, `${label} must be at most ${max} characters.`);
 const schema = z
   .object({
-    type: z.enum(["LOST", "FOUND"]),
-    title: field(80),
-    description: field(1000),
-    location: field(100),
-    zone: field(60),
+    type: z.enum(["LOST", "FOUND"], { error: "Report type is required." }),
+    title: field("Item title", 80),
+    description: field("Description", 1000),
+    location: field("Location", 100),
+    zone: field("Zone or district", 60),
     time: z.iso
-      .datetime()
+      .datetime({ error: "Valid date and time are required." })
       .refine((v) => Date.parse(v) <= Date.now() + 60000, "Use a past time"),
-    name: field(100),
-    email: z.email().max(254),
-    details: field(500),
+    name: field("Reporter name", 100),
+    email: z.string().trim().pipe(z.email("Enter a valid contact email.").max(254)),
+    details: field("Private identifying details", 500),
   })
   .strict();
 const upload = multer({

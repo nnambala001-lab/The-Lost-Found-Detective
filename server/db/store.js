@@ -1,7 +1,14 @@
 import { DatabaseSync } from "node:sqlite";
-export function openStore(path = process.env.DB_PATH || "tracework.db") {
-  const db = new DatabaseSync(path);
+export function openStore(path) {
+  const target =
+    path ||
+    process.env.DB_PATH ||
+    (process.env.VERCEL ? "/tmp/tracework.db" : "tracework.db");
+  const db = new DatabaseSync(target);
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
+ CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+ CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+ CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
  CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY, owner TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('LOST','FOUND')), title TEXT NOT NULL, description TEXT NOT NULL, location TEXT NOT NULL, zone TEXT NOT NULL, time TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, details TEXT NOT NULL, attributes TEXT NOT NULL, photo TEXT, mime TEXT, image BLOB, status TEXT NOT NULL DEFAULT 'OPEN', demo INTEGER NOT NULL DEFAULT 0);
  CREATE INDEX IF NOT EXISTS candidates ON items(type,status,demo);
  CREATE TABLE IF NOT EXISTS matches(id INTEGER PRIMARY KEY,lost INTEGER REFERENCES items(id),found INTEGER REFERENCES items(id),score INTEGER NOT NULL,explanation TEXT NOT NULL,questions TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'DETECTED', UNIQUE(lost,found));

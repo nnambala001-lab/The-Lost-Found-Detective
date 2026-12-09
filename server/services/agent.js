@@ -10,9 +10,10 @@ async function generate(task, data, schema, image) {
       { status: 503 },
     );
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   try {
     const result = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
+      model,
       contents: [
         {
           role: "user",

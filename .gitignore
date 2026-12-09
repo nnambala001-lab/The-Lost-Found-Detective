@@ -1,5 +1,7 @@
 node_modules/
 dist/
+.vercel/
+.next/
 .env*
 !.env.example
 *.db*
@@ -7,4 +9,18 @@ dist/
 *.log
 .work/
 coverage/
-.vercel/
+# Unused workspace Next.js starter; the submission runs Vite.
+/app/
+/components/
+/lib/
+/public/
+/components.json
+/next-env.d.ts
+/next.config.mjs
+/postcss.config.mjs
+/tsconfig.json
+/pnpm-lock.yaml
+/pnpm-workspace.yaml
+
+.vercel
+.env*

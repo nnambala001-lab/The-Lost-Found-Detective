@@ -13,17 +13,38 @@ import {
   MapPin,
   Clock3,
   ScanLine,
-  SlidersHorizontal,
   SearchX,
   PackageCheck,
   ChevronRight,
-  Radio,
   Inbox,
   Camera,
+  LogOut,
 } from "lucide-react";
 import { Dialog, Report, Matches } from "./panels";
-import { api } from "./api";
+import { Login } from "./Login";
 import "./style.css";
+export async function api(path, body) {
+  const res = await fetch(
+    "/api/" + path,
+    body === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: {
+            "X-Case-Action": "desk",
+            ...(body instanceof FormData
+              ? {}
+              : { "Content-Type": "application/json" }),
+          },
+          body: body instanceof FormData ? body : JSON.stringify(body),
+        },
+  );
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw Error(e.error || `Request failed (${res.status})`);
+  }
+  return res.headers.get("content-type")?.includes("json") ? res.json() : null;
+}
 const stamp = (id) => "TW–" + String(id).padStart(4, "0");
 const date = (t) =>
   new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -73,7 +94,7 @@ function Card({ i, onClick }) {
     </article>
   );
 }
-function App() {
+function Desk({ user, onLogout }) {
   const [tab, go] = useState("Overview"),
     [modal, setModal] = useState(null),
     [filter, F] = useState("All cases"),
@@ -129,9 +150,21 @@ function App() {
             </button>
           ))}
         </nav>
-        <button className="primary report" onClick={() => setModal("report")}>
-          <Plus size={16} /> Report item
-        </button>
+        <div className="header-actions">
+          <span className="user-chip" title={user.email}>
+            {user.name}
+          </span>
+          <button className="primary report" onClick={() => setModal("report")}>
+            <Plus size={16} /> Report item
+          </button>
+          <button
+            className="outline logout-btn"
+            onClick={onLogout}
+            title="Sign out"
+          >
+            <LogOut size={15} /> Sign out
+          </button>
+        </div>
       </header>
       <main>
         <div className="crumb">
@@ -278,11 +311,12 @@ function App() {
         </p>
       </main>
       <footer>
-        <ScanLine size={16} /> Tracework <span>Lost & Found Intelligence</span>
+        <ScanLine size={16} /> Tracework <span>Lost &amp; Found Intelligence</span>
       </footer>
       {modal === "report" && (
         <Dialog title="Report an item" close={() => setModal(null)}>
           <Report
+            user={user}
             onDone={async () => {
               setModal(null);
               nav("Overview");
@@ -314,6 +348,35 @@ function App() {
         </Dialog>
       )}
     </>
+  );
+}
+function App() {
+  const session = useSWR("auth/me", api, { revalidateOnFocus: false });
+  const user = session.data?.user || null;
+  if (session.isLoading) {
+    return (
+      <div className="auth-shell">
+        <p className="empty">Loading Tracework Case Desk…</p>
+      </div>
+    );
+  }
+  if (!user) {
+    return (
+      <Login
+        onAuth={(nextUser) => {
+          session.mutate({ user: nextUser }, false);
+        }}
+      />
+    );
+  }
+  return (
+    <Desk
+      user={user}
+      onLogout={async () => {
+        await api("auth/logout", {}).catch(() => null);
+        await session.mutate({ user: null }, false);
+      }}
+    />
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

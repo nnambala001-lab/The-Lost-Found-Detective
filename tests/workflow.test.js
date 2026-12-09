@@ -20,19 +20,22 @@ const post = (a, path, body = {}) =>
     .post("/api/" + path)
     .set("X-Case-Action", "desk")
     .send(body);
-beforeEach(() => {
+async function registerUser(agent, name, email, password = "password123") {
+  const res = await post(agent, "auth/register", { name, email, password });
+  expect(res.status).toBe(201);
+  return res.body.user;
+}
+beforeEach(async () => {
   db = openStore(":memory:");
   ai = {
     analyze: vi.fn().mockResolvedValue({ colors: ["blue"] }),
-    compare: vi
-      .fn()
-      .mockResolvedValue({
-        visual: 80,
-        description: 80,
-        location: 80,
-        time: 80,
-        explanation: "Same time and place.",
-      }),
+    compare: vi.fn().mockResolvedValue({
+      visual: 80,
+      description: 80,
+      location: 80,
+      time: 80,
+      explanation: "Same time and place.",
+    }),
     questions: vi.fn().mockResolvedValue(["Which initials?", "What animal?"]),
     verify: vi
       .fn()
@@ -40,19 +43,62 @@ beforeEach(() => {
   };
   app = createApp(db, ai);
   [lost, found, outsider] = [1, 2, 3].map(() => request.agent(app));
+  await registerUser(lost, "Lost User", "lost@example.invalid");
+  await registerUser(found, "Found User", "found@example.invalid");
+  await registerUser(outsider, "Outsider User", "outsider@example.invalid");
 });
 afterEach(() => db.close());
-it("serves health and seeds ten demo records idempotently", async () => {
+it("blocks unauthenticated desk access and supports login/logout", async () => {
+  const anon = request.agent(app);
+  expect((await anon.get("/api/auth/me")).body).toEqual({ user: null });
+  expect((await anon.get("/api/items")).status).toBe(401);
+  expect((await post(anon, "items", payload)).status).toBe(401);
+  expect(
+    (
+      await post(anon, "auth/register", {
+        name: "Duplicate",
+        email: "lost@example.invalid",
+        password: "password123",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post(anon, "auth/login", {
+        email: "lost@example.invalid",
+        password: "wrong",
+      })
+    ).status,
+  ).toBe(401);
+  const login = await post(anon, "auth/login", {
+    email: "lost@example.invalid",
+    password: "password123",
+  });
+  expect(login.status).toBe(200);
+  expect(login.body.user.email).toBe("lost@example.invalid");
+  expect((await anon.get("/api/auth/me")).body.user.email).toBe(
+    "lost@example.invalid",
+  );
+  expect((await post(anon, "auth/logout")).status).toBe(204);
+  expect((await anon.get("/api/items")).status).toBe(401);
+});
+it("serves health and seeds six records idempotently", async () => {
   seed(db);
   seed(db);
   expect((await request(app).get("/api/health")).body).toEqual({
     status: "ok",
   });
-  expect((await lost.get("/api/items")).body).toHaveLength(10);
+  expect((await lost.get("/api/items")).body).toHaveLength(6);
 });
-it("rejects cross-origin simple mutations, extra fields and invalid email", async () => {
+it("rejects cross-origin simple mutations, extra fields, invalid email and blank compulsory fields", async () => {
   expect((await lost.post("/api/items").send(payload)).status).toBe(403);
-  for (const extra of [{ email: "nope" }, { owner: "other" }])
+  for (const extra of [
+    { email: "nope" },
+    { owner: "other" },
+    { description: "   " },
+    { details: " " },
+    { title: "" },
+  ])
     expect((await post(lost, "items", { ...payload, ...extra })).status).toBe(
       400,
     );
